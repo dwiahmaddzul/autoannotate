@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoAnnotate — Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/editor.css">
+</head>
+<body>
+<div id="app">
+  <!-- ── Topbar ── -->
+  <div id="topbar">
+    <button class="tb-back" id="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      Projects
+    </button>
+    <div class="tb-sep"></div>
+    <span class="tb-project-name" id="project-name">Loading…</span>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="btn-upload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Upload
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="tool-select">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+      <kbd>S</kbd>
+    </button>
+    <button class="tb-btn active" id="tool-draw">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      <kbd>D</kbd>
+    </button>
+    <button class="tb-btn danger" id="btn-delete" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+      <kbd>Del</kbd>
+    </button>
+    <div class="tb-spacer"></div>
+    <span id="save-indicator" title="Save status"><span class="save-dot saved"></span></span>
+    <span class="tb-badge ok" id="model-status"></span>
+    <button class="tb-btn primary" id="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+  </div>
+
+  <!-- ── Sidebar ── -->
+  <div id="sidebar">
+    <div class="panel-header">Images <span class="count" id="img-count">0</span></div>
+    <div class="sidebar-filter">
+      <select id="img-filter" style="margin-bottom:4px;">
+        <option value="all">All images</option>
+        <option value="annotated">Annotated</option>
+        <option value="unannotated">Unannotated</option>
+        <option value="upload">Source: Upload</option>
+        <option value="video">Source: Video</option>
+      </select>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+        <button class="tb-btn" id="btn-batch-reannotate" style="flex:1;font-size:9px;padding:3px 6px;" title="Re-run model on all images">🔄 Re-annotate All</button>
+      </div>
+    </div>
+    <div id="image-list"></div>
+  </div>
+
+  <!-- ── Canvas ── -->
+  <div id="canvas-area" class="tool-draw">
+    <canvas id="main-canvas"></canvas>
+    <div class="canvas-hint" id="canvas-hint">
+      <h3>No image selected</h3>
+      <p>Upload files or select an image from the sidebar.</p>
+    </div>
+  </div>
+
+  <!-- ── Right Panel ── -->
+  <div id="right-panel">
+    <div class="panel-header">Annotations <span class="count" id="ann-count">0</span></div>
+    <div class="ann-filter-row">
+      <input type="text" class="ann-filter-input" id="ann-filter" placeholder="Filter annotations…">
+      <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
+        <span style="font-size:9px;color:var(--text-muted);flex-shrink:0;">Min conf</span>
+        <input type="range" id="conf-slider" min="0" max="100" value="0" style="flex:1;accent-color:var(--accent);height:14px;">
+        <span id="conf-val" style="font-size:9px;font-family:var(--font-mono);color:var(--text-dim);width:28px;">0%</span>
+      </div>
+    </div>
+    <div class="class-vis" id="class-vis"></div>
+    <div id="ann-list"></div>
+    <div class="controls-section">
+      <div class="ctrl-row">
+        <span class="ctrl-label">Label</span>
+        <select class="ctrl-select" id="label-select" style="flex:1"></select>
+        <button class="tb-btn" id="btn-add-label" title="Add new label" style="padding:4px 7px;font-size:14px;line-height:1;">+</button>
+      </div>
+      <div class="ctrl-row" id="new-label-row" style="display:none">
+        <span class="ctrl-label"></span>
+        <input type="text" class="ctrl-select" id="new-label-input" placeholder="Label name…" style="font-family:var(--font-ui);font-size:11px;"
+          >
+        <button class="tb-btn" id="btn-confirm-label" style="padding:4px 7px;color:var(--success);">✓</button>
+        <button class="tb-btn" id="btn-cancel-label" style="padding:4px 7px;color:var(--text-muted);">✕</button>
+      </div>
+      <div class="ctrl-row">
+        <button class="tb-btn" id="btn-prev-img" style="flex:1">← <kbd>A</kbd></button>
+        <button class="tb-btn" id="btn-copy-prev" title="Copy annotations from previous image" style="padding:4px 7px;font-size:10px;">📋 Prev</button>
+        <button class="tb-btn" id="btn-next-img" style="flex:1"><kbd>D</kbd> →</button>
+      </div>
+    </div>
+    <div class="controls-section">
+      <div id="tools-toggle" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;">
+        <span style="font-size:10px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;">Tools</span>
+        <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="transition:transform 0.2s;transform:rotate(0deg);"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div id="tools-body" style="display:none;margin-top:6px;">
+        <div class="toggle-row">
+          <div><div class="toggle-label">Smart select in Draw</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-smart-select"><span class="toggle-track"></span></label>
+        </div>
+        <div class="toggle-row" style="margin-top:4px">
+          <div><div class="toggle-label">Auto-suggest label</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-auto-suggest"><span class="toggle-track"></span></label>
+        </div>
+        <div class="toggle-row" style="margin-top:4px">
+          <div><div class="toggle-label">Hide label text</div></div>
+          <label class="toggle"><input type="checkbox" id="opt-hide-labels"><span class="toggle-track"></span></label>
+        </div>
+      </div>
+    </div>
+    <div class="controls-section" style="font-size:9px;color:var(--text-muted);line-height:1.5;">
+      <kbd>S</kbd> Select <kbd>D</kbd> Draw <kbd>Del</kbd> Delete<br>
+      <kbd>1</kbd>-<kbd>9</kbd> Quick label <kbd>←→</kbd> Navigate<br>
+      <kbd>Ctrl+Z</kbd> Undo <kbd>Ctrl+Y</kbd> Redo<br>
+      <kbd>Scroll</kbd> Zoom <kbd>Space</kbd>+drag Pan<br>
+      <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+E</kbd> Export
+    </div>
+  </div>
+
+  <!-- ── Statusbar ── -->
+  <div id="statusbar">
+    <span id="sb-file">No file</span>
+    <span id="sb-size">—</span>
+    <span id="sb-cursor">—</span>
+    <span id="sb-zoom" style="cursor:pointer" title="Click to reset zoom">100%</span>
+    <span class="tb-spacer"></span>
+    <span id="sb-tool">Draw</span>
+  </div>
+</div>
+
+<!-- ── Upload Modal ── -->
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal">
+    <div class="modal-head"><h2>Upload Files</h2><button class="modal-close" data-close="upload-modal">×</button></div>
+    <div class="modal-body">
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="images">Images</button>
+        <button class="tab-btn" data-tab="video">Video</button>
+      </div>
+      <div class="tab-content active" id="tab-images">
+        <div class="dropzone" id="drop-images">
+          <h4>Drop images here or click</h4>
+          <p>JPG, PNG, BMP, WebP — multiple files</p>
+          <input type="file" id="file-images" multiple accept="image/*">
+        </div>
+        <div class="file-list" id="img-file-list"></div>
+        <div class="field-group">
+          <div class="field-row">
+            <div style="flex:1">
+              <label class="field-label">Confidence</label>
+              <input type="number" class="field-input" id="img-confidence" value="0.5" min="0.05" max="1" step="0.05">
+            </div>
+          </div>
+        </div>
+        <button class="upload-btn" id="btn-upload-imgs" disabled>Upload & Auto-Annotate</button>
+        <div class="progress-bar" id="prog-images"><div class="progress-fill"></div></div>
+      </div>
+      <div class="tab-content" id="tab-video">
+        <div class="dropzone" id="drop-video">
+          <h4>Drop a video file or click</h4>
+          <p>MP4, AVI, MOV, MKV</p>
+          <input type="file" id="file-video" accept="video/*">
+        </div>
+        <div class="file-list" id="vid-file-list"></div>
+        <div class="field-group">
+          <div class="field-row">
+            <div style="flex:1">
+              <label class="field-label">Every N frames</label>
+              <input type="number" class="field-input" id="vid-interval" value="30" min="1" max="1000">
+              <div class="field-hint">30 ≈ 1fps at 30fps video</div>
+            </div>
+            <div style="flex:1">
+              <label class="field-label">Confidence</label>
+              <input type="number" class="field-input" id="vid-confidence" value="0.5" min="0.05" max="1" step="0.05">
+            </div>
+          </div>
+        </div>
+        <button class="upload-btn" id="btn-upload-vid" disabled>Upload & Extract</button>
+        <div class="progress-bar" id="prog-video"><div class="progress-fill"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Export Modal ── -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal" style="width:440px">
+    <div class="modal-head"><h2>Export COCO JSON</h2><button class="modal-close" data-close="export-modal">×</button></div>
+    <div class="modal-body">
+      <div class="export-info">
+        <div class="export-stat"><span>Images</span><span class="val" id="exp-imgs">0</span></div>
+        <div class="export-stat"><span>Annotations</span><span class="val" id="exp-anns">0</span></div>
+        <div class="export-stat"><span>Categories</span><span class="val" id="exp-cats">0</span></div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Split (Train / Valid / Test)</label>
+        <div class="field-row">
+          <div style="flex:1">
+            <input type="number" class="field-input" id="exp-train" value="80" min="50" max="95">
+            <div class="field-hint">Train %</div>
+          </div>
+          <div style="flex:1">
+            <input type="number" class="field-input" id="exp-valid" value="10" min="0" max="40">
+            <div class="field-hint">Valid %</div>
+          </div>
+          <div style="flex:1">
+            <input type="number" class="field-input" id="exp-test" value="10" min="0" max="40" disabled>
+            <div class="field-hint">Test %</div>
+          </div>
+        </div>
+        <div class="field-hint" id="exp-split-val">80% / 10% / 10%</div>
+      </div>
+      <button class="upload-btn" id="btn-do-export" style="margin-top:14px">Download dataset.zip</button>
+    </div>
+  </div>
+</div>
+
+<div class="sidebar-ctx" id="sidebar-ctx">
+  <button id="sidebar-ctx-delete">🗑 Delete image</button>
+</div>
+
+<div id="toast-container"></div>
+
+<script type="module" src="/static/js/editor/main.js"></script>
+</body>
+</html>

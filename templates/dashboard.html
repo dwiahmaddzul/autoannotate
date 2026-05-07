@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoAnnotate — Projects</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+
+<!-- ── Topbar ────────────────────────────────────── -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    </div>
+    Auto<span>Annotate</span>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="status-badge warn" id="model-status">Checking…</div>
+</div>
+
+<!-- ── Content ───────────────────────────────────── -->
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Projects</h1>
+    <p class="page-subtitle">Organize your annotation datasets into separate workspaces</p>
+  </div>
+
+  <div class="action-bar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="search-input" placeholder="Search projects…" id="search-input">
+    </div>
+    <button class="btn btn-primary" data-bind="open-create">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Project
+    </button>
+  </div>
+
+  <div id="project-grid" class="project-grid"></div>
+
+  <div id="empty-state" class="empty-state" style="display:none;">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+    </div>
+    <h3>No projects yet</h3>
+    <p>Create your first project to start auto-annotating images with your RF-DETR model.</p>
+    <button class="btn btn-primary" data-bind="open-create">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Create Project
+    </button>
+  </div>
+</div>
+
+<!-- ── Create / Edit Modal ───────────────────────── -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal" style="width:480px">
+    <div class="modal-head">
+      <h2 id="modal-title">New Project</h2>
+      <button class="modal-close" data-bind="close-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Project Name</label>
+        <input type="text" class="form-input" id="input-name" placeholder="e.g. CCTV Jakarta Timur" autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description (optional)</label>
+        <textarea class="form-input form-textarea" id="input-desc" placeholder="Notes about this annotation dataset…"></textarea>
+      </div>
+      <div id="model-fields">
+        <div class="form-group">
+          <label class="form-label">Model Architecture</label>
+          <select class="form-input" id="input-model-type" style="font-family:var(--font-ui);">
+            <option value="rfdetr_small">RF-DETR Small</option>
+            <option value="rfdetr_medium">RF-DETR Medium</option>
+            <option value="rfdetr_base">RF-DETR Base</option>
+            <option value="yolov8">YOLOv8</option>
+            <option value="yolov11">YOLOv11</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Model Weights (.pth / .pt)</label>
+          <input type="file" class="form-input" id="input-model-file" accept=".pth,.pt" style="padding:6px;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Class Names (.txt — one per line)</label>
+          <input type="file" class="form-input" id="input-class-file" accept=".txt" style="padding:6px;">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" data-bind="close-modal">Cancel</button>
+        <button class="btn btn-primary" id="modal-submit">Create Project</button>
+      </div>
+      <div id="create-progress" style="display:none;margin-top:10px;">
+        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;" id="create-status">Uploading model…</div>
+        <div style="width:100%;height:3px;background:var(--bg-card);border-radius:2px;overflow:hidden;">
+          <div style="height:100%;background:var(--accent);width:40%;animation:indeterminate 1.2s ease-in-out infinite;" id="create-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Context Menu ──────────────────────────────── -->
+<div class="ctx-menu" id="ctx-menu">
+  <button class="ctx-item" data-ctx="open">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    Open
+  </button>
+  <button class="ctx-item" data-ctx="stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Analytics
+  </button>
+  <button class="ctx-item" data-ctx="clone">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+    Clone Project
+  </button>
+  <button class="ctx-item" data-ctx="import">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Import COCO ZIP
+  </button>
+  <button class="ctx-item" data-ctx="rename">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    Rename
+  </button>
+  <div class="ctx-sep"></div>
+  <button class="ctx-item danger" data-ctx="delete">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+    Delete Project
+  </button>
+</div>
+
+<!-- ── Confirm Modal ─────────────────────────────── -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="width:380px;">
+    <div class="modal-head">
+      <h2 style="color:var(--danger);">Delete Project?</h2>
+      <button class="modal-close" data-bind="close-confirm">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:4px;">
+        This will permanently delete <strong id="confirm-name" style="color:var(--text)"></strong> and all its images and annotations.
+      </p>
+      <p style="font-size:12px;color:var(--danger);margin-bottom:0;">This action cannot be undone.</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" data-bind="close-confirm">Cancel</button>
+        <button class="btn" style="background:var(--danger);color:#fff;" id="confirm-delete-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Import Input (hidden) ─────────────────────── -->
+<input type="file" id="import-file" accept=".zip" style="display:none">
+
+<div id="toast-container"></div>
+
+<script type="module" src="/static/js/dashboard/main.js"></script>
+</body>
+</html>

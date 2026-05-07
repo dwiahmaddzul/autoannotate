@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — AutoAnnotate</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/analytics.css">
+</head>
+<body>
+
+<!-- ── Topbar ────────────────────────────────────── -->
+<div class="topbar">
+  <a class="topbar-back" id="back-link" href="/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    Dashboard
+  </a>
+  <div class="topbar-title" id="topbar-title"><span>Loading…</span></div>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-actions">
+    <a class="btn btn-ghost" id="editor-link" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      Open Editor
+    </a>
+  </div>
+</div>
+
+<!-- ── Content ───────────────────────────────────── -->
+<div class="container">
+  <div id="loading" class="loading-state">
+    <div class="loading-spinner"></div>
+    Analyzing dataset…
+  </div>
+
+  <div id="content" style="display:none;">
+
+    <!-- Health Score Hero -->
+    <div class="hero" id="hero-section"></div>
+
+    <!-- Summary Stats -->
+    <div class="stats-row" id="stats-row"></div>
+
+    <!-- Warnings -->
+    <div id="warnings-section"></div>
+
+    <!-- Charts Row 1: Class + Size Distribution -->
+    <div class="grid-2">
+      <div class="section" id="class-dist-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Class Distribution
+        </div>
+        <div id="class-bars"></div>
+      </div>
+      <div class="section" id="size-dist-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M16 2l-4 5-4-5"/></svg>
+          Bbox Size Distribution
+        </div>
+        <div id="size-bars"></div>
+        <div id="size-avg" style="font-size:11px;color:var(--text-muted);margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2: Confidence + Heatmap -->
+    <div class="grid-2">
+      <div class="section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Confidence Distribution
+        </div>
+        <div id="conf-histogram" class="histogram"></div>
+        <div id="conf-note" style="font-size:11px;color:var(--text-muted);margin-top:8px;"></div>
+      </div>
+      <div class="section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          Spatial Heatmap
+        </div>
+        <div class="heatmap-wrap" id="heatmap-wrap"></div>
+        <div class="heatmap-note">Bbox center distribution — brighter = more objects</div>
+      </div>
+    </div>
+
+    <!-- Charts Row 3: Aspect Ratio + Per-Image Stats -->
+    <div class="grid-2">
+      <div class="section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+          Aspect Ratio Analysis
+        </div>
+        <div id="aspect-scatter" class="scatter-plot"></div>
+        <div id="aspect-note" style="font-size:11px;color:var(--text-muted);margin-top:8px;"></div>
+      </div>
+      <div class="section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Per-Image Summary
+        </div>
+        <div id="per-image-stats"></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 4: Per-Class Avg Bbox Area -->
+    <div class="grid-2">
+      <div class="section full">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Average Bbox Area per Class
+        </div>
+        <div id="class-area-bars"></div>
+      </div>
+    </div>
+
+    <!-- Data Quality Row 1: Null + Density -->
+    <div class="grid-2">
+      <div class="section" id="null-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
+          Null/Negative Images
+        </div>
+        <div id="null-content"></div>
+      </div>
+      <div class="section" id="density-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16"/><path d="M7 16v-6"/><path d="M12 16V6"/><path d="M17 16v-3"/></svg>
+          Annotation Density per Image
+        </div>
+        <div id="density-bars"></div>
+      </div>
+    </div>
+
+    <!-- Data Quality Row 2: Bbox + Missing -->
+    <div class="grid-2">
+      <div class="section" id="bbox-quality-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10v10H7z"/></svg>
+          Bbox Quality Check
+        </div>
+        <div id="bbox-quality"></div>
+      </div>
+      <div class="section" id="missing-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg>
+          Missing Annotation Detector
+        </div>
+        <div id="missing-list" class="list-box"></div>
+      </div>
+    </div>
+
+    <!-- Split Preview -->
+    <div class="section full" id="split-section">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18"/><path d="M7 7v10"/><path d="M17 7v10"/><path d="M3 17h18"/></svg>
+        Train/Valid/Test Split Preview
+      </div>
+      <div id="split-summary" style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;"></div>
+      <div id="split-table"></div>
+    </div>
+
+    <!-- Co-occurrence Matrix -->
+    <div class="section full" id="cooccur-section">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Class Co-occurrence Matrix
+      </div>
+      <div class="matrix-wrap" id="cooccur-matrix"></div>
+    </div>
+
+    <!-- Resize Impact + Time Estimate -->
+    <div class="grid-2">
+      <div class="section" id="resize-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8v8H8z"/></svg>
+          Image Size + Resize Impact
+        </div>
+        <div id="resize-summary"></div>
+      </div>
+      <div class="section" id="time-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Annotation Time Estimate
+        </div>
+        <div id="time-estimate"></div>
+      </div>
+    </div>
+
+    <!-- Brightness + Duplicates -->
+    <div class="grid-2">
+      <div class="section" id="brightness-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+          Brightness Distribution
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <div style="font-size:11px;color:var(--text-secondary);">On-demand scan (grayscale mean/std)</div>
+          <button class="btn btn-ghost btn-sm" id="btn-brightness">Run Scan</button>
+        </div>
+        <div id="brightness-content" style="font-size:11px;color:var(--text-muted);">Not computed.</div>
+      </div>
+      <div class="section" id="duplicate-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><rect x="2" y="2" width="13" height="13" rx="2"/></svg>
+          Duplicate Detection
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <div style="font-size:11px;color:var(--text-secondary);">dHash + near-duplicate scan</div>
+          <button class="btn btn-ghost btn-sm" id="btn-dup">Run Scan</button>
+        </div>
+        <div id="duplicate-content" style="font-size:11px;color:var(--text-muted);">Not computed.</div>
+      </div>
+    </div>
+
+    <!-- Readiness + Augmentation -->
+    <div class="grid-2">
+      <div class="section" id="readiness-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+          Export Readiness Checklist
+        </div>
+        <div id="readiness-list"></div>
+      </div>
+      <div class="section" id="augment-section">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/></svg>
+          Recommended Augmentations
+        </div>
+        <div id="augment-list"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module" src="/static/js/analytics/main.js"></script>
+</body>
+</html>

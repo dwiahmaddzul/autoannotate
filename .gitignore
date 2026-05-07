@@ -1,0 +1,103 @@
+@'
+# ─────────────────────────────────────────────────────────
+# AutoAnnotate — .gitignore
+# ─────────────────────────────────────────────────────────
+
+# ── Model weights & checkpoints (BESAR + sering proprietary) ──
+*.pth
+*.pt
+*.onnx
+*.bin
+*.h5
+*.ckpt
+*.safetensors
+*.tmp
+
+# ── Data & runtime folders ──
+data/
+exports/
+frames/
+uploads/
+0 Sample Data/
+Arsip End/
+Copy Project Sebelum Refactor/
+
+# ── Database files ──
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ── Sample images yang spesifik project ──
+# (Kalau ini gambar dataset pribadi/klien, jangan public)
+BEVISATSET.png
+# kelas.txt dan kelas2.txt — uncomment kalau itu private list klien
+# kelas.txt
+# kelas2.txt
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ── Virtual environments ──
+venv/
+env/
+.venv/
+.env/
+ENV/
+
+# ── IDE / Editor ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Logs ──
+*.log
+logs/
+
+# ── Secrets (defensive) ──
+.env
+.env.local
+.env.*.local
+secrets.json
+config.local.py
+credentials/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Refactor validation artifacts ──
+*.before-refactor
+after_*.json
+baseline_*.json
+
+# ── Internal docs (NEVER push to public repo) ──
+PRE_PUBLISH_CHECKLIST.md
+SESSION_NOTES*.md
+*.private.md
+'@ | Out-File -FilePath .gitignore -Encoding utf8
